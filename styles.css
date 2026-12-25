@@ -134,34 +134,37 @@ input[type="range"] { accent-color: var(--amber); flex: 1; min-width: 100px; }
 .icon-btn { border: 0; background: transparent; color: var(--muted); font-size: 20px; cursor: pointer; border-radius: 10px; width: 32px; height: 32px; flex: none; transition: color .2s, background .2s; }
 .icon-btn:hover { color: var(--danger); background: rgba(255, 255, 255, .06); }
 
-/* 收起的次要模块（手机端） */
-details.secondary { display: block; }
-details.secondary > summary {
-  list-style: none; cursor: pointer; margin: 6px 0 0; padding: 14px 18px;
-  border-radius: 18px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line);
-  font-weight: 700; display: flex; justify-content: space-between; align-items: center;
-}
-details.secondary > summary::-webkit-details-marker { display: none; }
-details.secondary > summary::after { content: '+'; font-size: 20px; transition: transform .35s var(--ease); }
-details.secondary[open] > summary::after { transform: rotate(45deg); }
-.grid-sub { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 12px; }
-
+/* 次要模块：手机端由按钮收起/展开；电脑端始终显示在网格中 */
+.more-toggle { display: none; }
 @media (max-width: 899px) {
   .grid { grid-template-columns: 1fr; }
   .c-4, .c-8 { grid-column: auto; }
+  .more-toggle {
+    display: block; grid-column: 1 / -1; width: 100%; padding: 14px 18px; border-radius: 18px;
+    background: rgba(255, 255, 255, .06); border: 1px solid var(--line); color: var(--ink);
+    font: inherit; font-weight: 700; text-align: left; cursor: pointer;
+  }
+  .more-toggle::after { content: ' +'; }
+  .more-toggle[aria-expanded="true"]::after { content: ' −'; }
+  .grid.more-collapsed .secondary-card { display: none; }
 }
 @media (min-width: 900px) {
-  details.secondary { display: block; grid-column: 1 / -1; }
-  details.secondary > summary { display: none; }
-  .grid-sub { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-top: 0; }
-  .grid-sub .c-4 { grid-column: span 4; }
-  .grid-sub .c-8 { grid-column: span 8; }
+  .more-toggle { display: none; }
+  .grid.more-collapsed .secondary-card { display: block; }
 }
+
+/* 独立应用页面（从 Taskbar 打开） */
+.module-page .slot { max-width: 720px; margin: 0 auto; }
+.module-page .slot .card { min-height: 60vh; }
 
 /* 页面切换 */
 .page { display: none; }
-.page.is-active { display: block; animation: pageIn .5s var(--ease); }
-@keyframes pageIn { from { opacity: 0; transform: translateY(12px) scale(.99); } to { opacity: 1; transform: none; } }
+/* 打开页面：类似 macOS 打开 App，从中心放大并淡入 */
+.page.is-active { display: block; animation: appOpen .5s var(--ease); }
+@keyframes appOpen {
+  from { opacity: 0; transform: scale(.94); filter: blur(8px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
 
 /* Taskbar（仿 macOS Dock 的玻璃质感） */
 .dock {
@@ -181,9 +184,19 @@ details.secondary[open] > summary::after { transform: rotate(45deg); }
   transition: transform .35s var(--ease);
 }
 .dock .ico {
-  font-size: 24px; width: 46px; height: 46px; display: grid; place-items: center;
+  width: 46px; height: 46px; display: grid; place-items: center;
   border-radius: 14px; background: rgba(255, 255, 255, .1);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3);
+  transition: background .3s;
+}
+.dock .ico svg { width: 26px; height: 26px; }
+.dock button:hover .ico { background: rgba(255, 255, 255, .18); }
+.dock button.bounce .ico { animation: dockBounce .6s var(--ease); }
+@keyframes dockBounce {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-14px); }
+  55% { transform: translateY(-4px); }
+  75% { transform: translateY(-8px); }
 }
 .dock button:hover { transform: translateY(-8px) scale(1.18); }
 .dock button:hover + button, .dock button:has(+ button:hover) { transform: translateY(-3px) scale(1.07); }
@@ -191,10 +204,12 @@ details.secondary[open] > summary::after { transform: rotate(45deg); }
   content: ''; position: absolute; bottom: -4px; width: 5px; height: 5px; border-radius: 50%; background: var(--amber);
 }
 .dock .sep { width: 1px; height: 42px; background: rgba(255, 255, 255, .2); margin: 0 4px; align-self: center; }
-@media (max-width: 700px) {
-  .jump { display: none; }
-  .dock { gap: 2px; padding: 6px; }
-  .dock button { width: 62px; }
+@media (max-width: 600px) {
+  .dock { gap: 0; padding: 6px 8px; }
+  .dock button { width: 40px; }
+  .dock button > span:last-child { display: none; }
+  .dock .ico { width: 36px; height: 36px; }
+  .dock .ico svg { width: 22px; height: 22px; }
 }
 
 /* 专注模式 */
