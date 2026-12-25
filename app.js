@@ -299,8 +299,8 @@ const MODULE_KEYS = ['todo', 'goals', 'notes', 'calendar', 'tools', 'search'];
 // 把模块卡片移入对应的独立页面；原位置留下一个隐藏的标记，关闭时放回去
 function putModuleInPage(key) {
   const el = $('#' + key);
-  const slot = $('#page-' + key + ' .slot');
-  if (!el || !slot || el.closest('.module-page')) return;
+  const slot = $('#win-' + key + ' .slot');
+  if (!el || !slot || el.closest('.win')) return;
   const marker = document.createElement('span');
   marker.hidden = true;
   marker.dataset.marker = key;
@@ -315,8 +315,6 @@ function returnModuleHome(key) {
 }
 
 function go(page) {
-  if (S.page !== page && MODULE_KEYS.includes(S.page)) returnModuleHome(S.page);
-  if (MODULE_KEYS.includes(page)) putModuleInPage(page);
   S.page = page;
   $$('.page').forEach((p) => p.classList.toggle('is-active', p.id === `page-${page}`));
   $$('[data-page]').forEach((b) => {
@@ -327,6 +325,7 @@ function go(page) {
   document.body.classList.toggle('mode-ambient', page === 'ambient');
   document.body.classList.toggle('mode-focus', page === 'focus');
   renderTimers();
+  renderDockState();
 }
 
 function jump(id) {
@@ -365,6 +364,10 @@ function renderAll() {
   renderTools();
   renderTimers();
   applyLayout();
+  ['focus', 'short', 'long'].forEach((k) => {
+    const el = $('#set-' + k);
+    if (el && document.activeElement !== el) el.value = pomoMinutes(k);
+  });
   if (!$('#log-date').value) $('#log-date').value = todayISO();
   if (!$('#score-date').value) $('#score-date').value = todayISO();
   if (!$('#exam-date').min) $('#exam-date').min = todayISO();
@@ -529,6 +532,70 @@ function fmtEventTime(ev) {
   return s ? new Date(s).toLocaleString('zh-Hans-MY', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
 }
 
+/* ================= 考试倒数：翻页时钟（精确到秒） ================= */
+// 考试默认从当天 08:00 开始计时
+const EXAM_START_TIME = '08:00:00';
+
+function flipGroup(label, digits) {
+  const cells = Array.from({ length: digits }, () => '<div class="flip-card"><span>0</span></div>').join('');
+  return `<div class="flip-group"><div class="flip-pair">${cells}</div><span class="flip-unit">${label}</span></div>`;
+}
+
+function renderExamHero() {
+  const box = $('#exam-hero');
+  if (!box) return;
+  const now = Date.now();
+  const next = S.data.exams
+    .map((e) => ({ ...e, t: new Date(e.date + 'T' + EXAM_START_TIME).getTime() }))
+    .filter((e) => e.t > now)
+    .sort((a, b) => a.t - b.t)[0];
+
+  if (!next) {
+    if (box.dataset.exam !== '') {
+      box.dataset.exam = '';
+      box.innerHTML = emptyState('添加一场考试后，这里会显示精确到秒的倒计时。');
+    }
+    return;
+  }
+
+  // 第一次或换了考试时，先生成结构
+  if (box.dataset.exam !== next.id) {
+    box.dataset.exam = next.id;
+    box.innerHTML = `
+      <p class="exam-hero-name">${esc(next.name)} · ${esc(next.type)} · ${esc(next.date)} ${EXAM_START_TIME.slice(0, 5)}</p>
+      <div class="flip-row">
+        ${flipGroup('天', 3)}
+        <span class="flip-sep" aria-hidden="true">:</span>
+        ${flipGroup('小时', 2)}
+        <span class="flip-sep" aria-hidden="true">:</span>
+        ${flipGroup('分钟', 2)}
+        <span class="flip-sep" aria-hidden="true">:</span>
+        ${flipGroup('秒', 2)}
+      </div>`;
+  }
+
+  // 计算剩余时间，拼成 3+2+2+2 位数字
+  const diff = Math.max(0, Math.floor((next.t - now) / 1000));
+  const days = Math.min(999, Math.floor(diff / 86400));
+  const hh = Math.floor((diff % 86400) / 3600);
+  const mm = Math.floor((diff % 3600) / 60);
+  const ss = diff % 60;
+  const digits = String(days).padStart(3, '0') + pad(hh) + pad(mm) + pad(ss);
+
+  // 只有数字变化的那一格才翻转
+  const cards = $$('.flip-card', box);
+  cards.forEach((card, i) => {
+    const span = card.querySelector('span');
+    const ch = digits[i];
+    if (span.textContent !== ch) {
+      span.textContent = ch;
+      card.classList.remove('flip');
+      void card.offsetWidth;
+      card.classList.add('flip');
+    }
+  });
+}
+
 /* ================= 番茄钟与闹钟 ================= */
 
 const pomoMinutes = (phase) => (S.data.settings.pomo ?? DEFAULT_POMO)[phase];
@@ -640,6 +707,7 @@ function tick() {
   pomoTick();
   checkAlarms();
   renderTimers();
+  renderExamHero();
 }
 
 /* ================= 背景与上传 ================= */
@@ -650,13 +718,20 @@ async function applyBackground() {
   if (!id) {
     $('#bg-img').removeAttribute('src');
     layer.classList.remove('has-image');
+    lumData = null;
+    tuneInk();
     return;
   }
   try {
     if (!S.bgUrls[id]) {
       S.bgUrls[id] = URL.createObjectURL(await apiBlob(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`));
     }
-    $('#bg-img').src = S.bgUrls[id];
+    const img = $('#bg-img');
+    img.onload = () => {
+      buildLuminanceMap(img);
+      tuneInk();
+    };
+    img.src = S.bgUrls[id];
     layer.classList.add('has-image');
   } catch (err) {
     console.error(err);
@@ -823,9 +898,8 @@ function toast(msg) {
 /* ================= 设置 ================= */
 
 function openSettings() {
-  $('#set-focus').value = pomoMinutes('focus');
-  $('#set-short').value = pomoMinutes('short');
-  $('#set-long').value = pomoMinutes('long');
+  const current = S.data.settings.theme || 'auto';
+  $$('#dlg-settings [data-theme]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.theme === current)));
   $('#dlg-settings').showModal();
 }
 
@@ -961,12 +1035,29 @@ function bind() {
     toast('设置已保存。');
   });
   $('#set-cancel').addEventListener('click', () => $('#dlg-settings').close());
+  $$('#dlg-settings [data-theme]').forEach((b) => {
+    b.addEventListener('click', () => {
+      S.data.settings.theme = b.dataset.theme;
+      markDirty('settings');
+      openSettings();
+      tuneInk();
+    });
+  });
   $('#btn-signout').addEventListener('click', signOut);
   $('#btn-settings').addEventListener('click', openSettings);
 
   // 点击事件委托
   document.addEventListener('click', (e) => {
     const t = e.target;
+    const winBtn = t.closest('[data-win-min], [data-win-max], [data-win-close]');
+    if (winBtn) {
+      const w = winBtn.closest('.win');
+      const key = w.id.replace('win-', '');
+      if (winBtn.hasAttribute('data-win-min')) minWin(key);
+      else if (winBtn.hasAttribute('data-win-max')) w.classList.toggle('max');
+      else closeWin(key);
+      return;
+    }
     const del = t.closest('[data-del]');
     if (del) {
       const [tab, id] = del.dataset.del.split(':');
@@ -998,7 +1089,8 @@ function bind() {
       void pg.offsetWidth;
       pg.classList.add('bounce');
       setTimeout(() => pg.classList.remove('bounce'), 600);
-      go(pg.dataset.page);
+      if (MODULE_KEYS.includes(pg.dataset.page)) dockWindow(pg.dataset.page);
+      else go(pg.dataset.page);
       return;
     }
     const jp = t.closest('[data-jump]');
@@ -1040,7 +1132,212 @@ function bind() {
     applyLayout();
   });
 
-  window.addEventListener('resize', applyLayout);
+  window.addEventListener('resize', () => {
+    applyLayout();
+    const img = $('#bg-img');
+    if (img && img.complete && img.naturalWidth) buildLuminanceMap(img);
+    tuneInk();
+  });
+}
+
+/* ================= 独立窗口：像 Windows 一样管理多个应用窗口 ================= */
+// 每个窗口的状态：closed（关闭，模块在主页）/ open（打开）/ min（最小化，模块仍在窗口里）
+let winZ = 40;
+let winCount = 0;
+
+const winEl = (key) => $('#win-' + key);
+const winState = (key) => winEl(key)?.dataset.state || 'closed';
+
+function focusWin(key) {
+  const w = winEl(key);
+  if (!w) return;
+  w.style.zIndex = ++winZ;
+  $$('.win').forEach((x) => x.classList.toggle('active', x === w));
+  renderDockState();
+}
+
+function openWin(key) {
+  const w = winEl(key);
+  if (!w) return;
+  putModuleInPage(key);
+  if (!w.dataset.placed) {
+    // 新窗口依次错开位置，像 Windows 一样不会完全重叠
+    const off = (winCount++ % 6) * 34;
+    const left = Math.max(40, (innerWidth - 780) / 2) + off;
+    w.style.left = Math.round(left) + 'px';
+    w.style.top = 120 + off + 'px';
+    w.dataset.placed = '1';
+  }
+  w.dataset.state = 'open';
+  w.hidden = false;
+  w.classList.remove('opening');
+  void w.offsetWidth;
+  w.classList.add('opening');
+  focusWin(key);
+}
+
+function closeWin(key) {
+  const w = winEl(key);
+  if (!w) return;
+  w.dataset.state = 'closed';
+  w.hidden = true;
+  w.classList.remove('active', 'max');
+  returnModuleHome(key);
+  renderDockState();
+}
+
+function minWin(key) {
+  const w = winEl(key);
+  if (!w) return;
+  w.dataset.state = 'min';
+  w.hidden = true;
+  w.classList.remove('active');
+  renderDockState();
+}
+
+// 任务栏图标：关闭则打开；最小化则恢复；已在最前则最小化；否则置于最前
+function dockWindow(key) {
+  const state = winState(key);
+  if (state === 'closed') openWin(key);
+  else if (state === 'min') openWin(key);
+  else if (winEl(key).classList.contains('active')) minWin(key);
+  else focusWin(key);
+}
+
+function renderDockState() {
+  $$('.dock [data-page]').forEach((b) => {
+    const key = b.dataset.page;
+    if (!MODULE_KEYS.includes(key)) return;
+    const state = winState(key);
+    b.classList.toggle('open', state === 'open');
+    b.classList.toggle('min', state === 'min');
+    b.classList.toggle('is-current', state === 'open' && !!winEl(key).classList.contains('active'));
+  });
+}
+
+function initWindows() {
+  $$('.win').forEach((w) => {
+    const key = w.id.replace('win-', '');
+    const bar = w.querySelector('.win-bar');
+    const grip = w.querySelector('.win-resize');
+
+    // 点击窗口任何地方，都会把它置于最前
+    w.addEventListener('pointerdown', () => focusWin(key));
+
+    // 拖动标题栏
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button') || w.classList.contains('max') || innerWidth < 700) return;
+      const r = w.getBoundingClientRect();
+      const dx = e.clientX - r.left;
+      const dy = e.clientY - r.top;
+      const move = (ev) => {
+        w.style.left = clamp(ev.clientX - dx, -r.width + 120, innerWidth - 120) + 'px';
+        w.style.top = clamp(ev.clientY - dy, 40, innerHeight - 80) + 'px';
+      };
+      const up = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    });
+
+    // 拖动右下角调整大小
+    grip.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const r = w.getBoundingClientRect();
+      const sx = e.clientX;
+      const sy = e.clientY;
+      const move = (ev) => {
+        w.style.width = Math.max(340, r.width + ev.clientX - sx) + 'px';
+        w.style.height = Math.max(260, r.height + ev.clientY - sy) + 'px';
+      };
+      const up = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    });
+  });
+  renderDockState();
+}
+
+// ===== 自适应文字颜色：根据背景图每个区域的亮度，决定文字用深色还是浅色 =====
+let lumData = null;
+let lumW = 0;
+let lumH = 0;
+
+// 把背景图按“铺满屏幕”的方式缩小成一张低分辨率图，用来取样亮度
+function buildLuminanceMap(img) {
+  if (!img.naturalWidth) return;
+  const W = 96;
+  const H = Math.max(54, Math.round((W * innerHeight) / innerWidth));
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const cx = c.getContext('2d', { willReadFrequently: true });
+  const imgRatio = img.naturalWidth / img.naturalHeight;
+  const boxRatio = W / H;
+  let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+  if (imgRatio > boxRatio) {
+    sw = sh * boxRatio;
+    sx = (img.naturalWidth - sw) / 2;
+  } else {
+    sh = sw / boxRatio;
+    sy = (img.naturalHeight - sh) / 2;
+  }
+  cx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+  lumData = cx.getImageData(0, 0, W, H).data;
+  lumW = W;
+  lumH = H;
+}
+
+// 计算屏幕上某个矩形区域的平均亮度（0 = 黑，1 = 白）
+function luminanceIn(rect) {
+  if (!lumData) return 0;
+  const sx = innerWidth / lumW;
+  const sy = innerHeight / lumH;
+  const x0 = clamp(Math.floor(rect.left / sx), 0, lumW - 1);
+  const x1 = clamp(Math.ceil(rect.right / sx), 0, lumW - 1);
+  const y0 = clamp(Math.floor(rect.top / sy), 0, lumH - 1);
+  const y1 = clamp(Math.ceil(rect.bottom / sy), 0, lumH - 1);
+  let sum = 0;
+  let n = 0;
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const i = (y * lumW + x) * 4;
+      sum += (0.2126 * lumData[i] + 0.7152 * lumData[i + 1] + 0.0722 * lumData[i + 2]) / 255;
+      n++;
+    }
+  }
+  return n ? sum / n : 0;
+}
+
+// 对每个区域设置文字颜色；主题选“深色/浅色”时强制使用
+function tuneInk() {
+  const mode = S.data.settings.theme || 'auto';
+  const hasImage = $('#bg-layer').classList.contains('has-image');
+  const targets = $$('.topbar, .greeting, .amb-tools, .amb-card, .card, .dock, .focus-wrap, .amb-music, .media, .bg-panel, .toast');
+
+  targets.forEach((el) => {
+    let light; // true = 文字用深色（背景亮）
+    if (mode === 'light') light = true;
+    else if (mode === 'dark') light = false;
+    else if (hasImage && lumData) light = luminanceIn(el.getBoundingClientRect()) > 0.55;
+    else {
+      el.style.removeProperty('--ink');
+      el.style.removeProperty('--ink-soft');
+      el.style.removeProperty('--muted');
+      el.style.color = '';
+      return;
+    }
+    const ink = light ? '#17130D' : '#F4F1EA';
+    el.style.setProperty('--ink', ink);
+    el.style.setProperty('--ink-soft', light ? 'rgba(23, 19, 13, .8)' : 'rgba(244, 241, 234, .72)');
+    el.style.setProperty('--muted', light ? 'rgba(23, 19, 13, .6)' : 'rgba(244, 241, 234, .5)');
+    el.style.color = ink;
+  });
 }
 
 // 漂浮光点：在 canvas 上缓慢上升、闪烁，营造有生命感的背景
@@ -1098,6 +1395,7 @@ function startBgParticles() {
 window.addEventListener('load', () => {
   setupMedia();
   startBgParticles();
+  initWindows();
   bind();
   initAuth();
   tick();
