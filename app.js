@@ -899,8 +899,13 @@ function toast(msg) {
 
 function openSettings() {
   const current = S.data.settings.theme || 'auto';
-  $$('#dlg-settings [data-theme]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.theme === current)));
-  $('#dlg-settings').showModal();
+  $$('#dlg-settings [data-theme]').forEach((b) => {
+    const on = b.dataset.theme === current;
+    b.setAttribute('aria-checked', String(on));
+    b.classList.toggle('is-on', on);
+  });
+  const dlg = $('#dlg-settings');
+  if (!dlg.open) dlg.showModal();
 }
 
 function signOut() {
