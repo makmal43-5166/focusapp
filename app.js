@@ -284,7 +284,29 @@ function showLogin(msg) {
 }
 function showLoginMsg(m) { $('#login-msg').textContent = m; }
 
+const MODULE_KEYS = ['todo', 'goals', 'notes', 'calendar', 'tools', 'search'];
+
+// 把模块卡片移入对应的独立页面；原位置留下一个隐藏的标记，关闭时放回去
+function putModuleInPage(key) {
+  const el = $('#' + key);
+  const slot = $('#page-' + key + ' .slot');
+  if (!el || !slot || el.closest('.module-page')) return;
+  const marker = document.createElement('span');
+  marker.hidden = true;
+  marker.dataset.marker = key;
+  el.replaceWith(marker);
+  slot.append(el);
+}
+
+function returnModuleHome(key) {
+  const el = $('#' + key);
+  const marker = $(`[data-marker="${key}"]`);
+  if (el && marker) marker.replaceWith(el);
+}
+
 function go(page) {
+  if (S.page !== page && MODULE_KEYS.includes(S.page)) returnModuleHome(S.page);
+  if (MODULE_KEYS.includes(page)) putModuleInPage(page);
   S.page = page;
   $$('.page').forEach((p) => p.classList.toggle('is-active', p.id === `page-${page}`));
   $$('[data-page]').forEach((b) => {
@@ -459,10 +481,13 @@ function renderTools() {
 
 // 手机端次要模块默认收起；电脑端始终展开
 function applyLayout() {
-  const more = $('#more');
-  if (!more) return;
-  const want = innerWidth >= 900 ? true : !!S.data.settings.moreOpen;
-  if (more.open !== want) more.open = want;
+  const grid = $('.grid');
+  const btn = $('#more-toggle');
+  if (!grid || !btn) return;
+  const open = innerWidth >= 900 ? true : !!S.data.settings.moreOpen;
+  grid.classList.toggle('more-collapsed', !open);
+  btn.setAttribute('aria-expanded', String(open));
+  btn.textContent = open ? '收起更多功能' : '更多功能（笔记、日历、工具、搜索）';
 }
 
 /* ================= 日历（只读） ================= */
@@ -952,7 +977,14 @@ function bind() {
       return;
     }
     const pg = t.closest('[data-page]');
-    if (pg) { go(pg.dataset.page); return; }
+    if (pg) {
+      pg.classList.remove('bounce');
+      void pg.offsetWidth;
+      pg.classList.add('bounce');
+      setTimeout(() => pg.classList.remove('bounce'), 600);
+      go(pg.dataset.page);
+      return;
+    }
     const jp = t.closest('[data-jump]');
     if (jp) { jump(jp.dataset.jump); return; }
     if (t.closest('[data-fullscreen]')) { toggleFullscreen(); return; }
@@ -985,14 +1017,12 @@ function bind() {
     }
   });
 
-  // 记住手机端“更多功能”的展开状态
-  document.addEventListener('toggle', (e) => {
-    if (e.target.id !== 'more' || innerWidth >= 900) return;
-    if (!!S.data.settings.moreOpen !== e.target.open) {
-      S.data.settings.moreOpen = e.target.open;
-      markDirty('settings');
-    }
-  }, true);
+  // 手机端“更多功能”按钮：记住展开状态
+  $('#more-toggle').addEventListener('click', () => {
+    S.data.settings.moreOpen = !S.data.settings.moreOpen;
+    markDirty('settings');
+    applyLayout();
+  });
 
   window.addEventListener('resize', applyLayout);
 }
