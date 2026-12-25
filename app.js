@@ -1043,8 +1043,61 @@ function bind() {
   window.addEventListener('resize', applyLayout);
 }
 
+// 漂浮光点：在 canvas 上缓慢上升、闪烁，营造有生命感的背景
+function startBgParticles() {
+  const canvas = $('#bg-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const parts = [];
+  let w = 0, h = 0, dpr = 1;
+
+  const resize = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = canvas.width = Math.floor(innerWidth * dpr);
+    h = canvas.height = Math.floor(innerHeight * dpr);
+  };
+  const make = (anywhere) => ({
+    x: Math.random() * w,
+    y: anywhere ? Math.random() * h : h + 20 * dpr,
+    r: (Math.random() * 1.8 + 0.8) * dpr,
+    vx: (Math.random() - 0.5) * 0.18 * dpr,
+    vy: -(Math.random() * 0.22 + 0.05) * dpr,
+    a: Math.random() * 0.5 + 0.25,
+    phase: Math.random() * Math.PI * 2,
+  });
+
+  resize();
+  for (let i = 0; i < 70; i++) parts.push(make(true));
+  window.addEventListener('resize', resize);
+
+  const frame = () => {
+    ctx.clearRect(0, 0, w, h);
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.phase += 0.012;
+      if (p.y < -20 * dpr) parts[i] = make(false);
+      if (p.x < 0) p.x = w;
+      if (p.x > w) p.x = 0;
+      const alpha = p.a * (0.55 + 0.45 * Math.sin(p.phase));
+      const glow = p.r * 5;
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glow);
+      g.addColorStop(0, `rgba(255, 226, 180, ${alpha})`);
+      g.addColorStop(1, 'rgba(255, 226, 180, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, glow, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
 window.addEventListener('load', () => {
   setupMedia();
+  startBgParticles();
   bind();
   initAuth();
   tick();
