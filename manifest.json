@@ -1,0 +1,13 @@
+{
+  "name": "FocusApp 学习空间",
+  "short_name": "FocusApp",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0E1218",
+  "theme_color": "#0E1218",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

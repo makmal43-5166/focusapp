@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0E1218">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="FocusApp">
+  <title>FocusApp</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+<div id="bg-layer" class="bg-layer" aria-hidden="true"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- 登录 -->
+<main id="view-login" class="login" hidden>
+  <section class="glass login-card" aria-labelledby="login-title">
+    <p class="brand">FocusApp</p>
+    <h1 id="login-title">今天也一起专注</h1>
+    <p class="muted">用 Google 账号登录。你的学习数据保存在你自己的 Google 云端硬盘，老师和其他人无法查看。</p>
+    <button id="btn-login" class="btn btn-primary btn-lg">使用 Google 登录</button>
+    <p id="login-msg" class="msg" aria-live="polite"></p>
+  </section>
+</main>
+
+<div id="view-app" class="app" hidden>
+  <header class="topbar">
+    <p class="brand">FocusApp</p>
+    <p id="sync" class="sync" aria-live="polite"></p>
+    <p id="user-name" class="muted"></p>
+  </header>
+
+  <!-- 主页：所有功能集中在一屏 -->
+  <section id="page-home" class="page is-active" aria-label="主页">
+    <div class="greeting">
+      <p id="greet" class="muted"></p>
+      <p id="clock" class="clock" aria-label="当前时间"></p>
+      <p id="quote" class="quote"></p>
+    </div>
+
+    <div class="grid">
+      <article id="exam" class="glass card c-8" aria-labelledby="h-exam">
+        <h2 id="h-exam">考试倒数</h2>
+        <div id="exam-list" class="list"></div>
+        <form id="exam-form" class="row wrap">
+          <label class="sr-only" for="exam-name">考试名称</label>
+          <input id="exam-name" placeholder="考试名称，例如 UASA 数学" required>
+          <label class="sr-only" for="exam-type">考试类型</label>
+          <select id="exam-type">
+            <option>Ujian Diagnostik 1</option>
+            <option>Peperiksaan Pertengahan Tahun</option>
+            <option>UASA</option>
+          </select>
+          <label class="sr-only" for="exam-date">考试日期</label>
+          <input id="exam-date" type="date" required>
+          <button class="btn btn-primary">添加考试</button>
+        </form>
+      </article>
+
+      <article id="timer" class="glass card c-4" aria-labelledby="h-timer">
+        <h2 id="h-timer">番茄钟与闹钟</h2>
+        <p class="muted" id="mini-phase"></p>
+        <p id="mini-time" class="clock sm" aria-live="off"></p>
+        <div class="row">
+          <button class="btn btn-primary" data-pomo-toggle>开始</button>
+          <button class="btn btn-ghost" data-pomo-reset>重置</button>
+        </div>
+        <h3>闹钟</h3>
+        <div id="alarm-list" class="list"></div>
+        <form id="alarm-form" class="row wrap">
+          <label class="sr-only" for="alarm-time">闹钟时间</label>
+          <input id="alarm-time" type="time" required>
+          <label class="sr-only" for="alarm-label">闹钟名称</label>
+          <input id="alarm-label" placeholder="例如 晚上复习">
+          <button class="btn btn-ghost">添加闹钟</button>
+        </form>
+      </article>
+
+      <article id="todo" class="glass card c-4" aria-labelledby="h-todo">
+        <h2 id="h-todo">待办事项</h2>
+        <div id="todo-list" class="list"></div>
+        <form id="todo-form" class="row wrap">
+          <label class="sr-only" for="todo-text">待办内容</label>
+          <input id="todo-text" placeholder="今天要做什么" required>
+          <label class="sr-only" for="todo-subject">科目</label>
+          <select id="todo-subject" data-subjects data-blank="不分科目"></select>
+          <button class="btn btn-ghost">添加</button>
+        </form>
+      </article>
+
+      <article id="goals" class="glass card c-4" aria-labelledby="h-goals">
+        <h2 id="h-goals">目标设定</h2>
+        <div id="goal-list" class="list"></div>
+        <form id="goal-form" class="row wrap">
+          <label class="sr-only" for="goal-title">目标内容</label>
+          <input id="goal-title" placeholder="例如 Matematik 达到 A" required>
+          <label class="sr-only" for="goal-type">目标类型</label>
+          <select id="goal-type">
+            <option>科目</option>
+            <option>考试</option>
+            <option>习惯</option>
+          </select>
+          <label class="sr-only" for="goal-due">达成日期</label>
+          <input id="goal-due" type="date" required>
+          <button class="btn btn-ghost">添加目标</button>
+        </form>
+      </article>
+
+      <article id="logs" class="glass card c-8" aria-labelledby="h-logs">
+        <h2 id="h-logs">每日学习记录</h2>
+        <p id="log-week" class="muted"></p>
+        <div id="log-list" class="list"></div>
+        <form id="log-form" class="row wrap">
+          <label class="sr-only" for="log-date">日期</label>
+          <input id="log-date" type="date" required>
+          <label class="sr-only" for="log-subject">科目</label>
+          <select id="log-subject" data-subjects></select>
+          <label class="sr-only" for="log-content">学习内容</label>
+          <input id="log-content" placeholder="学习内容，例如 Bab 5 Mesir Purba" required>
+          <label class="sr-only" for="log-progress">学习进度（%）</label>
+          <input id="log-progress" type="number" min="0" max="100" placeholder="进度 %" style="max-width:110px">
+          <label class="sr-only" for="log-mastery">掌握程度</label>
+          <select id="log-mastery">
+            <option value="1">1 · 不会</option>
+            <option value="2">2 · 有点懂</option>
+            <option value="3">3 · 基本掌握</option>
+            <option value="4">4 · 熟练</option>
+            <option value="5">5 · 完全掌握</option>
+          </select>
+          <label class="sr-only" for="log-practice">练习题数</label>
+          <input id="log-practice" type="number" min="0" placeholder="练习题数" style="max-width:120px">
+          <button class="btn btn-primary">保存记录</button>
+        </form>
+      </article>
+
+      <article id="scores" class="glass card c-4" aria-labelledby="h-scores">
+        <h2 id="h-scores">成绩与目标</h2>
+        <p class="muted">A 的分数线为 <span id="a-line">82</span>%，可为每科设定自己的目标分。</p>
+        <div id="score-list" class="list"></div>
+        <form id="score-form" class="row wrap">
+          <label class="sr-only" for="score-subject">科目</label>
+          <select id="score-subject" data-subjects></select>
+          <label class="sr-only" for="score-value">分数（%）</label>
+          <input id="score-value" type="number" min="0" max="100" placeholder="分数 %" required style="max-width:120px">
+          <label class="sr-only" for="score-date">日期</label>
+          <input id="score-date" type="date" required>
+          <button class="btn btn-ghost">记录分数</button>
+        </form>
+      </article>
+
+      <!-- 次要模块：手机端默认折叠，电脑端全部展开 -->
+      <details id="more" class="secondary">
+        <summary>更多功能（笔记、日历、工具、搜索）</summary>
+        <div class="grid-sub">
+          <article id="notes" class="glass card c-4" aria-labelledby="h-notes">
+            <h2 id="h-notes">笔记</h2>
+            <div id="note-list" class="list"></div>
+            <form id="note-form" class="stack">
+              <label class="sr-only" for="note-title">笔记标题</label>
+              <input id="note-title" placeholder="笔记标题">
+              <label class="sr-only" for="note-link">Google 云端硬盘链接</label>
+              <input id="note-link" placeholder="或粘贴云端硬盘链接（https://）">
+              <label class="btn btn-ghost file-btn">
+                上传文件（PDF、图片、PPT、Word、Markdown）
+                <input id="note-file" type="file" accept=".pdf,image/*,.ppt,.pptx,.doc,.docx,.md,.txt" hidden>
+              </label>
+              <button class="btn btn-primary">保存笔记</button>
+            </form>
+          </article>
+
+          <article id="calendar" class="glass card c-4" aria-labelledby="h-cal">
+            <h2 id="h-cal">日历</h2>
+            <div id="cal-list" class="list" aria-live="polite"></div>
+            <a class="btn btn-ghost" href="https://calendar.google.com" target="_blank" rel="noopener">在 Google 日历中添加</a>
+          </article>
+
+          <article id="tools" class="glass card c-4" aria-labelledby="h-tools">
+            <h2 id="h-tools">工具</h2>
+            <div id="tool-list" class="list"></div>
+            <form id="tool-form" class="row wrap">
+              <label class="sr-only" for="tool-name">工具名称</label>
+              <input id="tool-name" placeholder="名称，例如 电子课本" required>
+              <label class="sr-only" for="tool-url">网址</label>
+              <input id="tool-url" placeholder="https://" required>
+              <button class="btn btn-ghost">添加</button>
+            </form>
+          </article>
+
+          <article id="search" class="glass card c-4" aria-labelledby="h-search">
+            <h2 id="h-search">搜索</h2>
+            <form id="search-form" class="row">
+              <label class="sr-only" for="search-q">搜索内容</label>
+              <input id="search-q" placeholder="在 Google 搜索">
+              <button class="btn btn-primary">搜索</button>
+            </form>
+            <p class="muted">搜索结果会在新标签页打开。</p>
+          </article>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- 专注模式 -->
+  <section id="page-focus" class="page" aria-label="专注模式">
+    <div class="focus-wrap">
+      <h2 class="focus-q">你要专注什么？</h2>
+      <div class="seg" role="radiogroup" aria-label="计时阶段">
+        <button role="radio" aria-checked="true" data-phase="focus">专注</button>
+        <button role="radio" aria-checked="false" data-phase="short">短休息</button>
+        <button role="radio" aria-checked="false" data-phase="long">长休息</button>
+      </div>
+      <div id="dots" class="dots" aria-hidden="true"></div>
+      <p id="focus-time" class="clock focus-clock" aria-live="off"></p>
+      <label class="sr-only" for="focus-task">这次要完成的内容</label>
+      <input id="focus-task" class="focus-task" placeholder="这次要完成的内容">
+      <div class="row center">
+        <button class="btn btn-primary btn-lg" data-pomo-toggle>开始</button>
+        <button class="btn btn-ghost" data-pomo-reset>重置</button>
+        <button class="btn btn-ghost" data-fullscreen>全屏</button>
+      </div>
+      <div class="media-grid">
+        <div class="glass media" data-spotify data-h="152"></div>
+        <div class="glass media" data-youtube></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 氛围模式 -->
+  <section id="page-ambient" class="page" aria-label="氛围模式">
+    <div class="amb-wrap">
+      <div class="amb-tools">
+        <button class="btn btn-ghost" data-fullscreen>全屏</button>
+        <button id="bg-open" class="btn btn-ghost" aria-expanded="false" aria-controls="bg-panel">背景</button>
+      </div>
+      <div class="glass amb-card">
+        <p class="muted" id="amb-phase"></p>
+        <p id="amb-time" class="clock" aria-live="off"></p>
+        <div class="row" style="justify-content:flex-end">
+          <button class="btn btn-primary" data-pomo-toggle>开始</button>
+          <button class="btn btn-ghost" data-pomo-reset>重置</button>
+        </div>
+      </div>
+      <details class="glass amb-music">
+        <summary>音乐</summary>
+        <div class="media" data-spotify data-h="152"></div>
+        <div class="media" data-youtube></div>
+      </details>
+    </div>
+
+    <div id="bg-panel" class="glass bg-panel" hidden>
+      <h2 class="panel-title">氛围背景</h2>
+      <div id="bg-grid" class="bg-grid"></div>
+      <label class="btn btn-primary file-btn">
+        上传背景图
+        <input id="bg-file" type="file" accept="image/*" hidden>
+      </label>
+      <progress id="bg-progress" max="1" value="0" hidden aria-label="上传进度"></progress>
+    </div>
+  </section>
+
+  <!-- 底部 Taskbar（玻璃质感） -->
+  <nav class="dock" aria-label="主导航">
+    <button data-page="home" aria-label="主页"><span class="ico" aria-hidden="true">🏠</span><span>主页</span></button>
+    <button data-page="focus" aria-label="专注"><span class="ico" aria-hidden="true">⏱</span><span>专注</span></button>
+    <button data-page="ambient" aria-label="氛围"><span class="ico" aria-hidden="true">🌿</span><span>氛围</span></button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="jump" data-jump="todo" aria-label="待办"><span class="ico" aria-hidden="true">✅</span><span>待办</span></button>
+    <button class="jump" data-jump="goals" aria-label="目标"><span class="ico" aria-hidden="true">🎯</span><span>目标</span></button>
+    <button class="jump" data-jump="notes" aria-label="笔记"><span class="ico" aria-hidden="true">📝</span><span>笔记</span></button>
+    <button class="jump" data-jump="calendar" aria-label="日历"><span class="ico" aria-hidden="true">📅</span><span>日历</span></button>
+    <button class="jump" data-jump="tools" aria-label="工具"><span class="ico" aria-hidden="true">🧰</span><span>工具</span></button>
+    <button class="jump" data-jump="search" aria-label="搜索"><span class="ico" aria-hidden="true">🔎</span><span>搜索</span></button>
+    <button id="btn-settings" aria-label="设置"><span class="ico" aria-hidden="true">⚙️</span><span>设置</span></button>
+  </nav>
+</div>
+
+<!-- 设置 -->
+<dialog id="dlg-settings" aria-labelledby="dlg-title">
+  <h2 id="dlg-title">设置</h2>
+  <fieldset>
+    <legend>番茄钟时长（分钟）</legend>
+    <label>专注 <input id="set-focus" type="number" min="1" max="90"></label>
+    <label>短休息 <input id="set-short" type="number" min="1" max="30"></label>
+    <label>长休息 <input id="set-long" type="number" min="1" max="60"></label>
+  </fieldset>
+  <div class="row" style="justify-content:space-between">
+    <button id="btn-signout" class="btn btn-ghost">退出登录</button>
+    <span class="row">
+      <button id="set-cancel" class="btn btn-ghost">关闭</button>
+      <button id="set-save" class="btn btn-primary">保存设置</button>
+    </span>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
