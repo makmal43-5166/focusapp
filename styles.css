@@ -73,6 +73,56 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 body.mode-ambient .bg-layer { opacity: 1; }
 body:not(.mode-ambient) .bg-layer { opacity: .95; }
 
+/* ===== 动态背景：极光流动 + 颗粒质感 + 漂浮光点 ===== */
+.aurora { position: absolute; inset: -15%; filter: blur(70px) saturate(150%); }
+.aurora span {
+  position: absolute; width: 56vmax; height: 56vmax; border-radius: 50%; mix-blend-mode: screen; opacity: .75;
+}
+.aurora span:nth-child(1) {
+  left: -8%; top: -12%; background: radial-gradient(circle, #E0893F 0%, rgba(224, 137, 63, 0) 62%);
+  animation: auroraA 26s ease-in-out infinite;
+}
+.aurora span:nth-child(2) {
+  right: -12%; top: 18%; background: radial-gradient(circle, #2E9A83 0%, rgba(46, 154, 131, 0) 62%);
+  animation: auroraB 32s ease-in-out infinite;
+}
+.aurora span:nth-child(3) {
+  left: 28%; bottom: -26%; background: radial-gradient(circle, #7C5CD6 0%, rgba(124, 92, 214, 0) 62%);
+  animation: auroraC 38s ease-in-out infinite;
+}
+@keyframes auroraA {
+  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  33% { transform: translate(14vw, 9vh) rotate(70deg) scale(1.12); }
+  66% { transform: translate(6vw, 18vh) rotate(140deg) scale(.92); }
+}
+@keyframes auroraB {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  40% { transform: translate(-16vw, -6vh) scale(1.15); }
+  75% { transform: translate(-8vw, 10vh) scale(.9); }
+}
+@keyframes auroraC {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(18vw, -14vh) rotate(-120deg); }
+}
+.grain {
+  position: absolute; inset: -50%; pointer-events: none; opacity: .09; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: grainShift 1.2s steps(6) infinite;
+}
+@keyframes grainShift {
+  0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); }
+}
+.bg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* 自定义图片缓慢推近，像电影镜头 */
+.bg-layer.has-image .bg-img { animation: kenBurns 48s ease-in-out infinite alternate; }
+@keyframes kenBurns {
+  from { transform: scale(1.02); }
+  to { transform: scale(1.12) translate(-1.5%, -1%); }
+}
+.bg-layer.has-image .aurora, .bg-layer.has-image .bg-canvas { display: none; }
+.bg-layer.has-image .grain { opacity: .05; }
+
 /* 自定义背景图：用 img 元素铺满屏幕 */
 .bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
 .bg-layer.has-image .bg-img { display: block; }
