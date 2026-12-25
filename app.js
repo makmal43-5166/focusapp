@@ -746,9 +746,11 @@ async function handleBgUpload(file) {
     const thumb = await makeThumb(file);
     const tf = await uploadFile(thumb, S.thumbFolderId, `thumb_${up.id}.jpg`, (p) => { bar.value = 0.9 + p * 0.1; });
     S.data.settings.bgThumbs = { ...(S.data.settings.bgThumbs || {}), [up.id]: tf.id };
+    S.data.settings.bg = up.id;
     markDirty('settings');
     await loadBackgrounds();
-    toast('背景已添加。');
+    applyBackground();
+    toast('背景已添加并应用。');
   } catch (err) {
     console.error(err);
     toast('上传没有成功，请检查网络后再试。');
