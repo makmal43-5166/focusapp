@@ -460,6 +460,115 @@ dialog label input { flex: 0 0 110px; }
 }
 .toast.show { transform: translate(-50%, 0); }
 
+/* ===== 独立窗口（像 Windows 的应用窗口） ===== */
+.win {
+  position: fixed; z-index: 35; left: 50%; top: 110px;
+  width: min(780px, 92vw); height: min(640px, calc(100vh - 170px));
+  display: flex; flex-direction: column; border-radius: 22px; overflow: hidden;
+  background: linear-gradient(170deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, .05));
+  -webkit-backdrop-filter: blur(48px) saturate(180%); backdrop-filter: blur(48px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, .2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 40px 90px -30px rgba(0, 0, 0, .85);
+  transition: opacity .3s var(--ease), box-shadow .3s var(--ease);
+}
+.win:not(.active) { opacity: .94; }
+.win.active { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .34), 0 0 0 1px rgba(255, 255, 255, .06), 0 46px 100px -30px rgba(0, 0, 0, .9); }
+.win.opening { animation: winOpen .45s var(--ease); }
+@keyframes winOpen {
+  from { opacity: 0; transform: scale(.92) translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+.win.max {
+  left: 12px !important; top: 12px !important;
+  width: calc(100vw - 24px) !important; height: calc(100vh - 150px) !important;
+}
+.win-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 12px 10px 20px; cursor: grab; user-select: none; flex: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .02));
+  border-bottom: 1px solid rgba(255, 255, 255, .1);
+}
+.win-bar:active { cursor: grabbing; }
+.win-title { font-family: var(--serif); font-size: 24px; letter-spacing: -.01em; color: var(--ink); }
+.win-btns { display: flex; gap: 4px; }
+.win-btn {
+  width: 36px; height: 30px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--ink-soft); font: inherit; font-size: 16px; cursor: pointer;
+  transition: background .25s, color .25s;
+}
+.win-btn:hover { background: rgba(255, 255, 255, .12); color: var(--ink); }
+.win-close:hover { background: #E5604F; color: #fff; }
+.win-body { flex: 1; min-height: 0; overflow: auto; padding: 18px; }
+.win-body .slot { max-width: none; margin: 0; }
+.win-body .slot .card { min-height: 0; padding: 22px; box-shadow: none; background: rgba(255, 255, 255, .04); }
+.win-resize {
+  position: absolute; right: 3px; bottom: 3px; width: 16px; height: 16px; cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 52%, rgba(255, 255, 255, .4) 52%, rgba(255, 255, 255, .4) 58%, transparent 58%, transparent 74%, rgba(255, 255, 255, .4) 74%, rgba(255, 255, 255, .4) 80%, transparent 80%);
+}
+/* 手机端：窗口铺满屏幕，不能拖动 */
+@media (max-width: 699px) {
+  .win { left: 8px !important; right: 8px; top: 12px !important; width: auto; height: calc(100vh - 130px) !important; }
+  .win-bar { cursor: default; }
+  .win-resize { display: none; }
+}
+
+/* 任务栏上的运行状态：白点表示窗口打开，空心圆表示最小化 */
+.dock button.open::before {
+  content: ''; position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%);
+  width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, .75);
+}
+.dock button.min::before { background: transparent; border: 1px solid rgba(255, 255, 255, .7); width: 5px; height: 5px; }
+.dock .ico { position: relative; }
+
+/* ===== 考试倒数：翻页时钟 ===== */
+.exam-hero { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 6px; }
+.exam-hero-name { font-size: 15px; color: var(--ink-soft); margin: 0; }
+.flip-row { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.flip-group { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.flip-pair { display: flex; gap: 6px; }
+.flip-card {
+  position: relative; width: clamp(50px, 5.6vw, 68px); height: clamp(70px, 8.4vw, 96px);
+  border-radius: 14px; display: grid; place-items: center; overflow: hidden; perspective: 500px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .05) 100%);
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 14px 26px -14px rgba(0, 0, 0, .7);
+}
+/* 中间的分割线，和翻页时钟一样 */
+.flip-card::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px;
+  background: rgba(0, 0, 0, .55); box-shadow: 0 1px 0 rgba(255, 255, 255, .06);
+}
+.flip-card span {
+  font-size: clamp(40px, 4.8vw, 58px); font-weight: 800; line-height: 1; color: var(--ink);
+  font-variant-numeric: tabular-nums; transform-origin: 50% 50%;
+}
+/* 数字变化时翻转 */
+.flip-card.flip span { animation: flipDigit .6s var(--ease); }
+@keyframes flipDigit {
+  0% { transform: rotateX(0deg); opacity: 1; }
+  45% { transform: rotateX(-90deg); opacity: .15; }
+  55% { transform: rotateX(90deg); opacity: .15; }
+  100% { transform: rotateX(0deg); opacity: 1; }
+}
+.flip-unit { font-size: 13px; color: var(--muted); letter-spacing: .02em; }
+.flip-sep { font-family: var(--serif); font-size: clamp(40px, 4.8vw, 58px); line-height: 1; color: var(--muted); padding-top: clamp(20px, 2.2vw, 28px); }
+@media (max-width: 520px) {
+  .flip-row { gap: 6px; }
+  .flip-pair { gap: 4px; }
+}
+
+/* ===== 番茄钟时长设置（在番茄钟卡片内） ===== */
+.pomo-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 4px; }
+.pomo-form label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-soft); }
+.pomo-form input { flex: 0 0 64px; text-align: center; padding: 9px 8px; }
+.pomo-form .btn { padding: 9px 14px; }
+
+/* 设置面板里的提示 */
+.dlg-hint { font-size: 14px; line-height: 1.6; margin: 10px 0 0; }
+
+/* 文字在亮背景上也要清楚 */
+.topbar, .greeting, .amb-tools { text-shadow: 0 1px 14px rgba(0, 0, 0, .35); }
+
 /* ===== 字体放大 ===== */
 body { font-size: 17px; }
 .brand { font-size: 32px; }
