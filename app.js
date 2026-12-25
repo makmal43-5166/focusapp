@@ -582,6 +582,9 @@ function renderTimers() {
   });
   $('#dots').innerHTML = [0, 1, 2, 3].map((i) => `<span class="dot ${i < S.pomo.count % 4 ? 'on' : ''}"></span>`).join('');
   document.title = S.pomo.running ? `${txt} · FocusApp` : 'FocusApp';
+  const total = durationOf(S.pomo.phase) || 1;
+  const pct = ((1 - left / total) * 100).toFixed(2);
+  $$('.progress-line').forEach((el) => el.style.setProperty('--p', pct));
 }
 
 function pomoTick() {
