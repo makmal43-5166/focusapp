@@ -54,6 +54,7 @@
     <div class="grid">
       <article id="exam" class="glass card c-8" aria-labelledby="h-exam">
         <h2 id="h-exam">考试倒数</h2>
+        <div id="exam-hero" class="exam-hero" aria-live="off"></div>
         <div id="exam-list" class="list"></div>
         <form id="exam-form" class="row wrap">
           <label class="sr-only" for="exam-name">考试名称</label>
@@ -79,6 +80,12 @@
           <button class="btn btn-primary" data-pomo-toggle>开始</button>
           <button class="btn btn-ghost" data-pomo-reset>重置</button>
         </div>
+        <form id="pomo-form" class="pomo-form" aria-label="番茄钟时长">
+          <label>专注 <input id="set-focus" type="number" min="1" max="90" inputmode="numeric"></label>
+          <label>短休息 <input id="set-short" type="number" min="1" max="30" inputmode="numeric"></label>
+          <label>长休息 <input id="set-long" type="number" min="1" max="60" inputmode="numeric"></label>
+          <button id="set-save" class="btn btn-ghost" type="button">保存时长</button>
+        </form>
         <h3>闹钟</h3>
         <div id="alarm-list" class="list"></div>
         <form id="alarm-form" class="row wrap">
@@ -211,12 +218,37 @@
   </section>
 
   <!-- 独立应用页面：点击底部 Taskbar 直接打开对应模块，不返回主页 -->
-  <section id="page-todo" class="page module-page" aria-label="待办"><div class="slot"></div></section>
-  <section id="page-goals" class="page module-page" aria-label="目标"><div class="slot"></div></section>
-  <section id="page-notes" class="page module-page" aria-label="笔记"><div class="slot"></div></section>
-  <section id="page-calendar" class="page module-page" aria-label="日历"><div class="slot"></div></section>
-  <section id="page-tools" class="page module-page" aria-label="工具"><div class="slot"></div></section>
-  <section id="page-search" class="page module-page" aria-label="搜索"><div class="slot"></div></section>
+  <!-- 独立窗口：点击底部任务栏打开，可拖动、最小化、最大化、关闭 -->
+  <div id="win-todo" class="win" hidden role="dialog" aria-label="待办">
+    <div class="win-bar"><span class="win-title">待办</span><div class="win-btns"><button class="win-btn" data-win-min aria-label="最小化">–</button><button class="win-btn" data-win-max aria-label="最大化">□</button><button class="win-btn win-close" data-win-close aria-label="关闭">×</button></div></div>
+    <div class="win-body"><div class="slot"></div></div>
+    <div class="win-resize" aria-hidden="true"></div>
+  </div>
+  <div id="win-goals" class="win" hidden role="dialog" aria-label="目标">
+    <div class="win-bar"><span class="win-title">目标</span><div class="win-btns"><button class="win-btn" data-win-min aria-label="最小化">–</button><button class="win-btn" data-win-max aria-label="最大化">□</button><button class="win-btn win-close" data-win-close aria-label="关闭">×</button></div></div>
+    <div class="win-body"><div class="slot"></div></div>
+    <div class="win-resize" aria-hidden="true"></div>
+  </div>
+  <div id="win-notes" class="win" hidden role="dialog" aria-label="笔记">
+    <div class="win-bar"><span class="win-title">笔记</span><div class="win-btns"><button class="win-btn" data-win-min aria-label="最小化">–</button><button class="win-btn" data-win-max aria-label="最大化">□</button><button class="win-btn win-close" data-win-close aria-label="关闭">×</button></div></div>
+    <div class="win-body"><div class="slot"></div></div>
+    <div class="win-resize" aria-hidden="true"></div>
+  </div>
+  <div id="win-calendar" class="win" hidden role="dialog" aria-label="日历">
+    <div class="win-bar"><span class="win-title">日历</span><div class="win-btns"><button class="win-btn" data-win-min aria-label="最小化">–</button><button class="win-btn" data-win-max aria-label="最大化">□</button><button class="win-btn win-close" data-win-close aria-label="关闭">×</button></div></div>
+    <div class="win-body"><div class="slot"></div></div>
+    <div class="win-resize" aria-hidden="true"></div>
+  </div>
+  <div id="win-tools" class="win" hidden role="dialog" aria-label="工具">
+    <div class="win-bar"><span class="win-title">工具</span><div class="win-btns"><button class="win-btn" data-win-min aria-label="最小化">–</button><button class="win-btn" data-win-max aria-label="最大化">□</button><button class="win-btn win-close" data-win-close aria-label="关闭">×</button></div></div>
+    <div class="win-body"><div class="slot"></div></div>
+    <div class="win-resize" aria-hidden="true"></div>
+  </div>
+  <div id="win-search" class="win" hidden role="dialog" aria-label="搜索">
+    <div class="win-bar"><span class="win-title">搜索</span><div class="win-btns"><button class="win-btn" data-win-min aria-label="最小化">–</button><button class="win-btn" data-win-max aria-label="最大化">□</button><button class="win-btn win-close" data-win-close aria-label="关闭">×</button></div></div>
+    <div class="win-body"><div class="slot"></div></div>
+    <div class="win-resize" aria-hidden="true"></div>
+  </div>
 
   <!-- 专注模式 -->
   <section id="page-focus" class="page" aria-label="专注模式">
@@ -297,17 +329,17 @@
 <dialog id="dlg-settings" aria-labelledby="dlg-title">
   <h2 id="dlg-title">设置</h2>
   <fieldset>
-    <legend>番茄钟时长（分钟）</legend>
-    <label>专注 <input id="set-focus" type="number" min="1" max="90"></label>
-    <label>短休息 <input id="set-short" type="number" min="1" max="30"></label>
-    <label>长休息 <input id="set-long" type="number" min="1" max="60"></label>
+    <legend>主题</legend>
+    <div class="seg" role="radiogroup" aria-label="主题">
+      <button type="button" role="radio" aria-checked="true" data-theme="auto">自动</button>
+      <button type="button" role="radio" aria-checked="false" data-theme="dark">深色</button>
+      <button type="button" role="radio" aria-checked="false" data-theme="light">浅色</button>
+    </div>
+    <p class="muted dlg-hint">“自动”会根据背景图的亮度，决定文字用深色还是浅色。</p>
   </fieldset>
   <div class="row" style="justify-content:space-between">
     <button id="btn-signout" class="btn btn-ghost">退出登录</button>
-    <span class="row">
-      <button id="set-cancel" class="btn btn-ghost">关闭</button>
-      <button id="set-save" class="btn btn-primary">保存设置</button>
-    </span>
+    <button id="set-cancel" class="btn btn-ghost">关闭</button>
   </div>
 </dialog>
 
