@@ -75,7 +75,16 @@ function initAuth() {
       if (!S.user) showLogin('没有完成登录，请再试一次。');
     },
   });
-  if (localStorage.getItem('focusapp-known')) {
+  const saved = JSON.parse(localStorage.getItem('focusapp-token') || 'null');
+  if (saved && saved.expiresAt > Date.now()) {
+    S.token = saved.token;
+    S.expiresAt = saved.expiresAt;
+    showLoginMsg('正在打开你的学习空间…');
+    start().catch(() => {
+      localStorage.removeItem('focusapp-token');
+      showLogin('登录已过期，请重新登录。');
+    });
+  } else if (localStorage.getItem('focusapp-known')) {
     ensureToken(false).catch(() => showLogin(''));
   } else {
     showLogin('');
@@ -104,6 +113,7 @@ async function onToken(resp) {
   }
   S.token = resp.access_token;
   S.expiresAt = Date.now() + (resp.expires_in - 60) * 1000;
+  localStorage.setItem('focusapp-token', JSON.stringify({ token: S.token, expiresAt: S.expiresAt }));
   pendingResolve?.();
   if (!S.user) {
     showLoginMsg('正在打开你的学习空间…');
@@ -638,7 +648,7 @@ async function applyBackground() {
   const layer = $('#bg-layer');
   const id = S.data.settings.bg;
   if (!id) {
-    layer.style.backgroundImage = '';
+    $('#bg-img').removeAttribute('src');
     layer.classList.remove('has-image');
     return;
   }
@@ -646,7 +656,7 @@ async function applyBackground() {
     if (!S.bgUrls[id]) {
       S.bgUrls[id] = URL.createObjectURL(await apiBlob(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`));
     }
-    layer.style.backgroundImage = `url("${S.bgUrls[id]}")`;
+    $('#bg-img').src = S.bgUrls[id];
     layer.classList.add('has-image');
   } catch (err) {
     console.error(err);
@@ -823,6 +833,7 @@ function signOut() {
   if (S.token) google.accounts.oauth2.revoke(S.token, () => {});
   if (S.user) localStorage.removeItem(cacheKey()); // 共用电脑时清掉本地缓存
   localStorage.removeItem('focusapp-known');
+  localStorage.removeItem('focusapp-token');
   location.reload();
 }
 
