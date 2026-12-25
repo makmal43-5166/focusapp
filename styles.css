@@ -151,9 +151,11 @@ details.secondary[open] > summary::after { transform: rotate(45deg); }
   .c-4, .c-8 { grid-column: auto; }
 }
 @media (min-width: 900px) {
-  details.secondary { display: contents; }
+  details.secondary { display: block; grid-column: 1 / -1; }
   details.secondary > summary { display: none; }
-  .grid-sub { display: contents; }
+  .grid-sub { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-top: 0; }
+  .grid-sub .c-4 { grid-column: span 4; }
+  .grid-sub .c-8 { grid-column: span 8; }
 }
 
 /* 页面切换 */
